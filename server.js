@@ -7,51 +7,35 @@ const cors = require('cors');
 
 const app = express();
 
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-const cors = require('cors');
-const express = require('express');
-
-
-// Enable CORS for all domains (You can restrict it to only your Netlify domain)
+// ✅ Correct CORS Setup
 app.use(cors({
-  origin: 'http://localhost:3000', // Allow local frontend during development
+  origin: [
+    "http://localhost:3000",                 // Local frontend
+    "https://student-manage-sys.netlify.app" // Your Netlify site
+  ],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-// OR if you want to allow multiple domains:
-// app.use(cors({
-//   origin: ['http://localhost:3000', 'https://your-netlify-site.netlify.app'],
-// }));
+app.use(express.json());
 
-// Add your routes and other middleware
-app.get('/', (req, res) => {
-  res.send('Hello World');
-});
-
-app.listen(5000, () => {
-  console.log('Server is running on port 5000');
-});
+// ✅ MongoDB Connection (clean version)
+mongoose.connect(process.env.MONGO_URL)
+  .then(() => console.log("Connected to MongoDB"))
+  .catch(err => console.error("MongoDB connection error:", err));
 
 
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-})
-.then(() => {
-    console.log('Connected to MongoDB');
-})
-.catch((error) => {
-    console.error('MongoDB connection error:', error);
-});
-
-// Routes
+// ✅ Register your routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/students', require('./routes/students'));
+
+
+// Root route
+app.get("/", (req, res) => {
+  res.send("Backend running successfully 🚀");
+});
 
 // Start server
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+

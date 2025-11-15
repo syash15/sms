@@ -1,31 +1,41 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 const router = express.Router();
+const User = require('../models/User'); // assuming you have a User model for registration
 
-// User login route
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+// Register Route
+router.post('/register', async (req, res) => {
+  const { name, email, password } = req.body;
 
   try {
-    const user = await User.findOne({ username });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid username or password' });
-    }
-
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid username or password' });
-    }
-
-    // Create JWT token
-    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
-      expiresIn: '1h'
+    const user = new User({
+      name,
+      email,
+      password
     });
-
-    res.json({ token });
+    await user.save();
+    res.status(201).send('User registered successfully');
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).send('Error registering user: ' + error.message);
+  }
+});
+
+// Login Route
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(400).send('User not found');
+    }
+
+    if (user.password !== password) { // In a real app, hash passwords and compare them securely!
+      return res.status(400).send('Incorrect password');
+    }
+
+    res.status(200).send('Login successful');
+  } catch (error) {
+    res.status(500).send('Error logging in user: ' + error.message);
   }
 });
 
